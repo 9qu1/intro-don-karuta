@@ -1,0 +1,419 @@
+/* ================= イントロドンカルタ ================= */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #14281d;          /* 畳っぽい深緑 */
+  --bg-panel: #1e3a2a;
+  --bg-panel2: #24462f;
+  --ink: #f3efe4;
+  --ink-dim: #b9c4b0;
+  --accent: #e63946;      /* 朱色 */
+  --accent2: #f4a261;
+  --card-paper: #faf3dd;  /* 和紙クリーム */
+  --card-ink: #2b2118;
+  --ok: #4caf7d;
+  --warn: #e9c46a;
+}
+
+html, body { height: 100%; }
+body {
+  background:
+    radial-gradient(ellipse at top, rgba(255,255,255,.05), transparent 60%),
+    var(--bg);
+  color: var(--ink);
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  min-height: 100dvh;
+  padding-bottom: 40px;
+}
+
+/* ---------- 共通 ---------- */
+.hidden { display: none !important; }
+
+.app-header {
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 16px 20px 8px;
+}
+.app-header.center { flex-direction: column; align-items: center; gap: 2px; padding-top: 28px; }
+.app-header h1 { font-size: 1.5rem; letter-spacing: .05em; }
+.header-sub { color: var(--ink-dim); font-size: .85rem; }
+
+.view { max-width: 860px; margin: 0 auto; padding: 8px 16px; }
+
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.panel h2 { font-size: 1.2rem; margin-bottom: 12px; border-left: 4px solid var(--accent); padding-left: 10px; }
+.panel h3 { font-size: 1rem; margin: 18px 0 8px; color: var(--ink-dim); }
+
+.hint { color: var(--ink-dim); font-size: .82rem; line-height: 1.7; margin: 8px 0; }
+.hint.center, .center { text-align: center; }
+.error-text { color: #ff8a8a; font-size: .9rem; min-height: 1.2em; margin-top: 8px; }
+
+.btn {
+  border: none; border-radius: 10px; cursor: pointer;
+  font-family: inherit; font-size: .95rem; font-weight: 700;
+  padding: 10px 18px;
+  background: var(--bg-panel2); color: var(--ink);
+  border: 1px solid rgba(255,255,255,.12);
+  transition: transform .06s, filter .15s;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.15); }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: var(--accent); border-color: transparent; }
+.btn.secondary { background: #3a6ea5; border-color: transparent; }
+.btn.warn { background: #9a6a1f; border-color: transparent; }
+.btn.ghost { background: transparent; }
+.btn.big { font-size: 1.1rem; padding: 14px 26px; }
+.btn.small { font-size: .8rem; padding: 6px 10px; }
+.btn.full { width: 100%; }
+
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center; }
+
+/* セグメント選択(出題数) */
+.seg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg-btn {
+  background: var(--bg-panel2); color: var(--ink);
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 999px; padding: 8px 16px;
+  font-family: inherit; font-size: .9rem; font-weight: 700;
+  cursor: pointer; transition: filter .15s, transform .06s;
+}
+.seg-btn:hover { filter: brightness(1.15); }
+.seg-btn:active { transform: scale(.96); }
+.seg-btn.is-active { background: var(--accent); border-color: transparent; color: #fff; }
+
+/* 効果音のオン/オフ */
+.mute-btn {
+  position: fixed; top: 10px; right: 12px; z-index: 60;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(0,0,0,.45); color: var(--ink);
+  border: 1px solid rgba(255,255,255,.18);
+  font-size: 1.05rem; cursor: pointer; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.mute-btn:hover { filter: brightness(1.3); }
+.mute-btn.is-muted { opacity: .5; }
+
+.field { display: block; margin-bottom: 14px; }
+.field span { display: block; font-size: .85rem; color: var(--ink-dim); margin-bottom: 4px; }
+input[type=text], input[type=url], input[type=number] {
+  width: 100%;
+  background: #10201a; color: var(--ink);
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 1rem; font-family: inherit;
+}
+input:focus { outline: 2px solid var(--accent2); }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  background: rgba(0,0,0,.85); color: #fff;
+  padding: 10px 18px; border-radius: 999px;
+  font-size: .9rem; z-index: 100;
+  max-width: 90vw;
+  box-shadow: 0 4px 16px rgba(0,0,0,.4);
+}
+
+/* ---------- セット一覧 ---------- */
+.sets-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+.set-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--bg-panel2); border-radius: 12px; padding: 12px 16px;
+  flex-wrap: wrap;
+}
+.set-name { font-weight: 700; font-size: 1.05rem; }
+.pub-badge {
+  display: inline-block; margin-left: 8px;
+  background: var(--ok); color: #06210f;
+  border-radius: 999px; padding: 2px 10px;
+  font-size: .7rem; font-weight: 900; vertical-align: middle;
+}
+.publish-card { text-align: left; max-width: 420px; width: 100%; }
+.publish-card .overlay-big { text-align: center; }
+.publish-card .field span { color: #6a5c4a; }
+.publish-card input {
+  background: #fff; color: var(--card-ink);
+  border: 1px solid rgba(0,0,0,.25);
+}
+.publish-card .hint { color: #6a5c4a; }
+
+/* 運営者用のブロック(普段は目立たせない) */
+.admin-box {
+  margin-top: 22px; padding-top: 14px;
+  border-top: 1px dashed rgba(255,255,255,.12);
+}
+.admin-box .btn.small { opacity: .6; }
+.admin-box .btn.small:hover { opacity: 1; }
+.admin-box .field { max-width: 360px; }
+.set-meta { color: var(--ink-dim); font-size: .82rem; }
+.set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- エディタ ---------- */
+.add-url-row { display: flex; gap: 8px; margin-bottom: 4px; }
+.add-url-row input { flex: 1; }
+.song-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.song-row {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--bg-panel2); border-radius: 12px; padding: 10px;
+}
+.song-no { font-weight: 700; color: var(--ink-dim); min-width: 1.5em; text-align: center; padding-top: 6px; }
+.song-thumb { width: 80px; height: 60px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+.song-thumb.ph { display: flex; align-items: center; justify-content: center; background: #10201a; font-size: 1.4rem; }
+.song-fields { flex: 1; min-width: 0; }
+.song-title {
+  color: var(--ink-dim); font-size: .75rem; margin: 4px 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.song-nums { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .82rem; color: var(--ink-dim); }
+.song-nums input[type=number] { width: 70px; padding: 6px 8px; font-size: .9rem; }
+
+/* ---------- ロビー ---------- */
+.room-code-box { text-align: center; margin: 10px 0 18px; }
+.room-code-label { color: var(--ink-dim); font-size: .85rem; }
+.room-code {
+  font-size: 3.4rem; font-weight: 900; letter-spacing: .25em;
+  color: var(--accent2); text-shadow: 0 2px 12px rgba(244,162,97,.35);
+}
+.join-info { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.qr { width: 150px; height: 150px; border-radius: 10px; background: #fff; padding: 4px; }
+.join-url { font-family: Consolas, monospace; word-break: break-all; color: var(--accent2); font-size: 1rem; margin: 6px 0; }
+
+.player-chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 2em; }
+.chip {
+  background: var(--bg-panel2); border: 1px solid rgba(255,255,255,.15);
+  border-radius: 999px; padding: 6px 14px; font-size: .9rem;
+}
+.chip.offline { opacity: .4; text-decoration: line-through; }
+.chip.me { border-color: var(--accent2); }
+.chip.score-chip b { color: var(--accent2); margin-left: 4px; }
+
+/* ---------- ホスト:ゲーム ---------- */
+.game-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.q-progress { font-weight: 700; color: var(--accent2); }
+.host-status {
+  background: #10201a; border-radius: 10px; padding: 14px 16px;
+  font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; line-height: 1.5;
+}
+.host-status.live { background: #33202a; color: #ffd6da; border: 1px solid var(--accent); }
+.host-status.warn { background: #3a2f14; color: var(--warn); }
+.quiz-controls { margin-top: 12px; }
+
+.answer-panel {
+  display: flex; gap: 14px; align-items: center;
+  background: var(--card-paper); color: var(--card-ink);
+  border-radius: 12px; padding: 12px 16px; margin-top: 16px;
+}
+.ans-thumb { width: 120px; max-width: 30vw; border-radius: 8px; }
+.ans-result { font-weight: 900; font-size: 1.1rem; margin-bottom: 4px; }
+.ans-title { font-size: .9rem; }
+
+/* ---------- カルタの札 ---------- */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  gap: 10px;
+  padding: 12px 0;
+}
+.host-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+
+.card {
+  position: relative;
+  aspect-ratio: 3 / 4.2;
+  background: var(--card-paper);
+  color: var(--card-ink);
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 3px 0 #c9b98a, 0 5px 10px rgba(0,0,0,.35);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  padding: 8px 4px;
+  overflow: hidden;
+  transition: transform .08s;
+}
+.card::before {
+  /* 札の上端の朱ライン */
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 6px;
+  background: var(--accent);
+}
+.card:active:not(:disabled) { transform: scale(.94); }
+.card:disabled { cursor: default; }
+
+.card-label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "MS Mincho", serif;
+  font-weight: 700;
+  max-height: 100%;
+  line-height: 1.25;
+  overflow: hidden;
+}
+.card.f-lg .card-label { font-size: 1.15rem; }
+.card.f-md .card-label { font-size: .95rem; }
+.card.f-sm .card-label { font-size: .78rem; }
+
+.card.taken {
+  background: #2a3a30;
+  color: var(--ink-dim);
+  box-shadow: none;
+  opacity: .55;
+}
+.card.taken::before { background: #556; }
+.card.taken .card-label { color: #8fa392; }
+.card-owner {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: rgba(0,0,0,.55); color: #ffd97d;
+  font-size: .68rem; padding: 3px 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 回答受付中はグリッドが光る */
+.cards-live .card:not(.taken):not(:disabled) {
+  animation: cardGlow 1.2s ease-in-out infinite alternate;
+}
+@keyframes cardGlow {
+  from { box-shadow: 0 3px 0 #c9b98a, 0 5px 10px rgba(0,0,0,.35); }
+  to   { box-shadow: 0 3px 0 #c9b98a, 0 0 16px rgba(244,162,97,.55); }
+}
+
+.card.shake { animation: shake .5s; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-2deg); }
+  40% { transform: translateX(6px) rotate(2deg); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+/* ---------- プレイヤー画面 ---------- */
+.play-body { padding-bottom: 70px; }
+.join-panel { max-width: 420px; margin: 12px auto; }
+
+.play-top {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; padding: 10px 52px 4px 4px; /* 右はミュートボタンの逃げ */
+  font-size: .85rem; color: var(--ink-dim);
+}
+.pt-score { font-weight: 900; color: var(--accent2); font-size: 1rem; }
+
+/* 音の準備(自動再生の解除) */
+.audio-unlock {
+  display: block; width: 100%;
+  margin-bottom: 10px;
+  background: var(--accent2); color: #2b2118;
+  border: none; border-radius: 12px;
+  padding: 14px 12px;
+  font-family: inherit; font-size: 1.05rem; font-weight: 900;
+  cursor: pointer; line-height: 1.4;
+  animation: unlockPulse 1.4s ease-in-out infinite alternate;
+}
+.audio-unlock:disabled { opacity: .6; cursor: default; animation: none; }
+.audio-unlock-sub {
+  display: block; font-size: .75rem; font-weight: 700;
+  margin-top: 4px; opacity: .72;
+}
+@keyframes unlockPulse { from { filter: brightness(1); } to { filter: brightness(1.13); } }
+
+/* プレイヤー側のYouTubeは音だけ使うので画面隅に隠す
+   (display:none だと再生できない端末があるため、1pxの箱でクリップする) */
+.yt-offscreen {
+  position: fixed; right: 0; bottom: 0;
+  width: 1px; height: 1px;
+  overflow: hidden; opacity: .01;
+  pointer-events: none; z-index: -1;
+}
+
+.status-banner {
+  background: #10201a;
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1rem;
+  border: 1px solid rgba(255,255,255,.1);
+}
+.status-banner.armed { background: #2b2a14; color: var(--warn); }
+.status-banner.live {
+  background: var(--accent); color: #fff;
+  animation: bannerPulse .8s ease-in-out infinite alternate;
+}
+.status-banner.locked { background: #3a2222; color: #ff9d9d; }
+@keyframes bannerPulse { from { filter: brightness(1); } to { filter: brightness(1.3); } }
+
+.players-strip {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  display: flex; gap: 6px; overflow-x: auto;
+  padding: 8px 12px;
+  background: rgba(10, 20, 15, .92);
+  backdrop-filter: blur(6px);
+  border-top: 1px solid rgba(255,255,255,.1);
+}
+.players-strip .chip { flex-shrink: 0; font-size: .8rem; padding: 4px 10px; }
+
+/* ---------- オーバーレイ ---------- */
+.overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0,0,0,.6);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.overlay-card {
+  background: var(--card-paper); color: var(--card-ink);
+  border-radius: 16px; padding: 24px 28px;
+  text-align: center;
+  max-width: 90vw;
+  box-shadow: 0 10px 40px rgba(0,0,0,.5);
+  display: flex; flex-direction: column; gap: 10px; align-items: center;
+}
+.overlay-big { font-size: 1.4rem; font-weight: 900; }
+.lock-card { background: #ffe5e5; }
+.ol-title { font-weight: 700; }
+.result-card .ans-thumb { width: 200px; max-width: 70vw; }
+
+/* ---------- ランキング ---------- */
+.ranking { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+.rank-row {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--bg-panel2); border-radius: 10px; padding: 12px 16px;
+  font-size: 1.05rem;
+}
+.rank-row.rank-first {
+  background: linear-gradient(90deg, #7a5c1e, #4a3a10);
+  border: 1px solid #ffd97d;
+}
+.rank-medal { font-size: 1.3rem; min-width: 2.2em; }
+.rank-name { flex: 1; font-weight: 700; }
+.rank-score { font-weight: 900; color: var(--accent2); }
+
+/* ---------- YouTubeプレイヤー(隠し) ---------- */
+.yt-wrap {
+  position: fixed; right: 12px; bottom: 12px;
+  width: 240px; height: 135px;
+  border-radius: 10px; overflow: hidden;
+  z-index: 40;
+  box-shadow: 0 4px 20px rgba(0,0,0,.5);
+}
+.yt-wrap iframe { width: 100%; height: 100%; }
+.yt-cover {
+  position: absolute; inset: 0;
+  background: #0d1a12;
+  color: var(--ink-dim);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .78rem;
+  pointer-events: auto;
+}
+
+/* ---------- スマホ調整 ---------- */
+@media (max-width: 520px) {
+  .panel { padding: 14px; }
+  .card-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 7px; }
+  .room-code { font-size: 2.6rem; }
+  .app-header h1 { font-size: 1.25rem; }
+  .yt-wrap { width: 160px; height: 90px; }
+}

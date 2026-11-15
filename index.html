@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+/* 引っ越し（2026-11-16）: 古い住所（intro-don-karuta.onrender.com）のブラウザに保存していた問題セットなど（localStorage は住所ごと）を、
+   Render の案内のページ（server.js）が # の後ろに乗せて渡してくる。決めた鍵だけ・まだ無いものだけ受け取って、# を消す
+   （鍵を決めておくのは、9qu1.com のほかのアプリの保存データを外から書きかえられないようにするため） */
+(function () {
+  var KEYS = ['idk_sets_v1', 'idk_author', 'idk_player_name', 'idk_muted'];
+  var m = /[#&]cfmig=([^&]*)/.exec(location.hash);
+  if (!m) return;
+  try {
+    var o = JSON.parse(decodeURIComponent(m[1]));
+    KEYS.forEach(function (k) { if (typeof o[k] === 'string' && localStorage.getItem(k) === null) localStorage.setItem(k, o[k]); });
+  } catch (e) { /* こわれていたら受け取らない */ }
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+</script>
+<meta name="cfio-endpoint" content="https://intro-don-karuta.nakamido.workers.dev">
+<title>イントロドンカルタ - ホスト</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css?v=db78368">
+</head>
+<body>
+<header class="app-header">
+  <h1>🎵 イントロドンカルタ</h1>
+  <span class="header-sub">ホスト画面</span>
+</header>
+
+<!-- ============ ホーム: セット一覧 ============ -->
+<main id="view-home" class="view">
+  <section class="panel">
+    <h2>問題セット</h2>
+    <p class="hint">YouTubeのURLを登録して問題セットを作り、ルームを立ててみんなで遊びます。<br>
+    🔊 イントロは参加者全員の端末で同時に鳴ります。プレイヤーはスマホで札を取り合います。</p>
+    <div id="sets-list" class="sets-list"></div>
+    <div class="btn-row">
+      <button id="btn-new-set" class="btn primary">＋ 新しいセットを作る</button>
+      <button id="btn-browse" class="btn secondary">🌐 みんなの公開セット</button>
+      <button id="btn-export" class="btn ghost">書き出し</button>
+      <button id="btn-import" class="btn ghost">読み込み</button>
+      <input type="file" id="file-import" accept=".json,application/json" hidden>
+    </div>
+  </section>
+</main>
+
+<!-- ============ みんなの公開セット ============ -->
+<main id="view-public" class="view hidden">
+  <section class="panel">
+    <h2>みんなの公開セット</h2>
+    <p class="hint">他の人が公開した問題セットです。「追加する」を押すと自分のリストに入り、そのまま遊べます。</p>
+    <div id="public-list" class="sets-list"></div>
+    <div class="btn-row">
+      <button id="btn-public-reload" class="btn ghost">🔄 更新</button>
+      <button id="btn-public-back" class="btn primary">戻る</button>
+    </div>
+
+    <!-- 運営者用: 誰の公開セットでも取り消せる -->
+    <div class="admin-box">
+      <div id="admin-off">
+        <button id="btn-admin-open" class="btn ghost small">🔑 管理者</button>
+      </div>
+      <div id="admin-form" class="hidden">
+        <label class="field">
+          <span>管理キー</span>
+          <input type="password" id="admin-key" autocomplete="off" placeholder="サーバーに設定した ADMIN_PASSWORD">
+        </label>
+        <p id="admin-error" class="error-text"></p>
+        <div class="btn-row">
+          <button id="btn-admin-login" class="btn secondary">管理者モードにする</button>
+          <button id="btn-admin-cancel" class="btn ghost">やめる</button>
+        </div>
+      </div>
+      <div id="admin-on" class="hidden">
+        <p class="hint">🔑 管理者モードです。どの公開セットも取り消せます。</p>
+        <button id="btn-admin-logout" class="btn ghost small">管理者モードを解除</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 公開ダイアログ -->
+<div id="ol-publish" class="overlay hidden">
+  <div class="overlay-card publish-card">
+    <div class="overlay-big">🌐 セットを公開する</div>
+    <p class="hint">公開すると、このアプリを開いた誰でもこのセットをダウンロードして遊べるようになります。</p>
+    <label class="field">
+      <span>セット名</span>
+      <input type="text" id="pub-name" maxlength="30">
+    </label>
+    <label class="field">
+      <span>公開者名(任意)</span>
+      <input type="text" id="pub-author" maxlength="12" placeholder="ニックネーム">
+    </label>
+    <p id="pub-error" class="error-text"></p>
+    <div class="btn-row">
+      <button id="btn-publish-go" class="btn primary">公開する</button>
+      <button id="btn-publish-cancel" class="btn ghost">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ セット編集 ============ -->
+<main id="view-editor" class="view hidden">
+  <section class="panel">
+    <h2>セット編集</h2>
+    <label class="field">
+      <span>セット名</span>
+      <input type="text" id="ed-name" maxlength="30" placeholder="例: 90年代アニソン">
+    </label>
+    <div class="add-url-row">
+      <input type="url" id="ed-url" placeholder="YouTubeのURLを貼り付け (youtu.be / youtube.com / YouTube Music)">
+      <button id="btn-add-url" class="btn primary">追加</button>
+    </div>
+    <p class="hint">追加すると動画タイトルを自動取得します。<b>札の表示名</b>は答えとしてプレイヤー全員に見えるので、「曲名だけ」など分かりやすい形に直すのがおすすめです。</p>
+    <div id="ed-songs" class="song-list"></div>
+    <div class="btn-row">
+      <button id="btn-ed-done" class="btn primary">保存して戻る</button>
+      <button id="btn-ed-cancel" class="btn ghost">保存せず戻る</button>
+    </div>
+  </section>
+</main>
+
+<!-- ============ ルーム / ゲーム ============ -->
+<main id="view-room" class="view hidden">
+
+  <!-- ロビー -->
+  <section id="room-lobby" class="panel">
+    <h2>ルーム作成完了!</h2>
+    <div class="room-code-box">
+      <div class="room-code-label">ルームコード</div>
+      <div id="room-code" class="room-code">----</div>
+    </div>
+    <div class="join-info">
+      <img id="qr-img" class="qr" alt="参加用QRコード">
+      <div>
+        <p>スマホでQRを読み取るか、下のURLにアクセスして参加:</p>
+        <p id="join-url" class="join-url"></p>
+        <p class="hint" id="join-note">※ ホストと同じWi-Fiに接続している必要があります</p>
+      </div>
+    </div>
+    <h3>出題数</h3>
+    <div id="q-count-opts" class="seg-row"></div>
+    <p class="hint" id="q-count-hint"></p>
+    <h3>参加者 <span id="lobby-count"></span></h3>
+    <div id="lobby-players" class="player-chips"></div>
+    <div class="btn-row">
+      <button id="btn-start" class="btn primary big" disabled>▶ ゲーム開始</button>
+      <button id="btn-lobby-back" class="btn ghost">やめて戻る</button>
+    </div>
+  </section>
+
+  <!-- ゲーム中 -->
+  <section id="room-game" class="panel hidden">
+    <div class="game-top">
+      <div id="q-progress" class="q-progress"></div>
+      <button id="btn-abort" class="btn ghost small">結果発表して終了</button>
+    </div>
+    <div id="host-status" class="host-status">準備OK!「出題スタート」を押すとイントロが流れます</div>
+    <div class="btn-row quiz-controls">
+      <button id="btn-quiz" class="btn primary big">▶ 出題スタート</button>
+      <button id="btn-replay" class="btn secondary" disabled>🔁 もう一度</button>
+      <button id="btn-replay-plus" class="btn secondary" disabled>➕ 2秒長く</button>
+      <button id="btn-giveup" class="btn warn" disabled>🙅 誰も取れない(答えを出す)</button>
+    </div>
+
+    <div id="answer-panel" class="answer-panel hidden">
+      <img id="ans-thumb" class="ans-thumb" alt="">
+      <div class="ans-text">
+        <div id="ans-result" class="ans-result"></div>
+        <div id="ans-title" class="ans-title"></div>
+      </div>
+    </div>
+
+    <h3>スコア</h3>
+    <div id="host-players" class="player-chips"></div>
+    <h3>札の状況</h3>
+    <div id="host-cards" class="card-grid host-grid"></div>
+  </section>
+
+  <!-- 結果発表 -->
+  <section id="room-over" class="panel hidden">
+    <h2>🏁 結果発表</h2>
+    <div id="over-ranking" class="ranking"></div>
+    <div class="btn-row">
+      <button id="btn-restart" class="btn primary big">🔄 同じメンバーでもう一回</button>
+      <button id="btn-over-back" class="btn ghost">ホームに戻る</button>
+    </div>
+  </section>
+</main>
+
+<!-- 再生プレイヤー(映像はカバーで隠す。答えバレ防止) -->
+<div id="yt-wrap" class="yt-wrap hidden">
+  <div id="yt-player"></div>
+  <div class="yt-cover">♪ 再生中プレイヤー(映像は非表示)</div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="socket.io/socket.io.js?v=db78368"></script>
+<script src="js/common.js?v=db78368"></script>
+<script src="js/sound.js?v=db78368"></script>
+<script src="js/ytplayer.js?v=db78368"></script>
+<script src="js/host.js?v=db78368"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="cfio-endpoint" content="https://intro-don-karuta.nakamido.workers.dev">
+<title>イントロドンカルタ - プレイヤー</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css?v=db78368">
+</head>
+<body class="play-body">
+
+<!-- ============ 参加画面 ============ -->
+<main id="scr-join" class="view">
+  <header class="app-header center">
+    <h1>🎵 イントロドンカルタ</h1>
+    <span class="header-sub">プレイヤー参加</span>
+  </header>
+  <section class="panel join-panel">
+    <label class="field">
+      <span>ルームコード</span>
+      <input type="text" id="join-code" inputmode="numeric" maxlength="4" placeholder="4桁の数字">
+    </label>
+    <label class="field">
+      <span>なまえ</span>
+      <input type="text" id="join-name" maxlength="12" placeholder="ニックネーム">
+    </label>
+    <button id="btn-join" class="btn primary big full">参加する</button>
+    <p id="join-error" class="error-text"></p>
+    <p class="hint">イントロはあなたの端末でも鳴ります(参加後に「音の準備」を一度タップしてください)。曲が流れたら正しい札を誰よりも早くタップ!お手つきするとその問題はお休みです。</p>
+  </section>
+</main>
+
+<!-- ============ ゲーム画面 ============ -->
+<main id="scr-game" class="view hidden">
+  <div class="play-top">
+    <span id="pt-room" class="pt-room"></span>
+    <span id="pt-progress" class="pt-progress"></span>
+    <span id="pt-score" class="pt-score"></span>
+  </div>
+  <button id="btn-audio-unlock" class="audio-unlock hidden" type="button">
+    🔊 タップして音が出るようにする
+    <span class="audio-unlock-sub">スマホは一度タップしないと音を鳴らせません</span>
+  </button>
+  <div id="status-banner" class="status-banner">ホストの開始待ち…</div>
+  <div id="play-cards" class="card-grid"></div>
+  <div id="players-strip" class="players-strip"></div>
+</main>
+
+<!-- ============ 結果発表 ============ -->
+<main id="scr-over" class="view hidden">
+  <section class="panel">
+    <h2>🏁 結果発表</h2>
+    <div id="over-ranking" class="ranking"></div>
+    <p class="hint center">ホストが「もう一回」を押すと再戦できます。このまま待っていてOK!</p>
+    <button id="btn-leave" class="btn ghost full">退出する</button>
+  </section>
+</main>
+
+<!-- お手つきオーバーレイ -->
+<div id="ol-lock" class="overlay hidden">
+  <div class="overlay-card lock-card">
+    <div class="overlay-big">🙅 お手つき!</div>
+    <div>この問題はお休み…</div>
+  </div>
+</div>
+
+<!-- 結果オーバーレイ -->
+<div id="ol-result" class="overlay hidden">
+  <div class="overlay-card result-card">
+    <div id="ol-result-head" class="overlay-big"></div>
+    <img id="ol-result-thumb" class="ans-thumb" alt="">
+    <div id="ol-result-title" class="ol-title"></div>
+    <div class="hint center">タップで閉じる</div>
+  </div>
+</div>
+
+<!-- イントロ再生用(映像は使わないので画面外に置く) -->
+<div class="yt-offscreen"><div id="yt-player"></div></div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="socket.io/socket.io.js?v=db78368"></script>
+<script src="js/common.js?v=db78368"></script>
+<script src="js/sound.js?v=db78368"></script>
+<script src="js/ytplayer.js?v=db78368"></script>
+<script src="js/play.js?v=db78368"></script>
+</body>
+</html>
