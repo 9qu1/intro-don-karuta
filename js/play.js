@@ -170,6 +170,7 @@ socket.on('players:update', players => {
 
 socket.on('game:started', snap => {
   if (!state.joined) return;
+  window.kazoe?.('play'); // 遊ばれた回数
   $('#ol-result').classList.add('hidden');
   $('#ol-lock').classList.add('hidden');
   applySnapshot(snap);

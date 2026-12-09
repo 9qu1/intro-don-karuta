@@ -671,6 +671,7 @@ socket.on('players:update', players => {
 });
 
 socket.on('game:started', snap => {
+  window.kazoe?.('play'); // 遊ばれた回数
   lastSnapshot = snap;
   stopClip();
   current = null;
